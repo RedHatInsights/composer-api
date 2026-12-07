@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/RedHatInsights/composer-api/internal/config"
+	featureservice "github.com/RedHatInsights/composer-api/internal/service/feature"
 )
 
 type Server struct {
@@ -17,9 +18,9 @@ type Server struct {
 // New creates an HTTP server. The provided context is used as the base
 // context for all incoming requests, so canceling it signals in-flight
 // handlers to stop work during shutdown.
-func New(ctx context.Context, cfg config.Config) *Server {
+func New(ctx context.Context, cfg config.Config, featureClient *featureservice.Client) *Server {
 	mux := http.NewServeMux()
-	handler := registerRoutes(mux, cfg)
+	handler := registerRoutes(mux, cfg, featureClient)
 
 	return &Server{
 		httpServer: &http.Server{

@@ -5,9 +5,11 @@ import (
 
 	"github.com/RedHatInsights/composer-api/internal/config"
 	"github.com/RedHatInsights/composer-api/internal/handler/probe"
+	v1feature "github.com/RedHatInsights/composer-api/internal/handler/v1/feature"
 	"github.com/RedHatInsights/composer-api/internal/handler/v1/workspace"
 	"github.com/RedHatInsights/composer-api/internal/middleware"
 	"github.com/RedHatInsights/composer-api/internal/response"
+	featureservice "github.com/RedHatInsights/composer-api/internal/service/feature"
 )
 
 // mountResource registers resourceHandler under prefix on mux using
@@ -35,7 +37,7 @@ var notFoundHandler http.HandlerFunc = func(w http.ResponseWriter, r *http.Reque
 // mounting them under basePath.
 // It returns the top-level handler wrapped with TrailingSlash so that
 // paths with and without a trailing slash are handled consistently.
-func registerRoutes(mux *http.ServeMux, cfg config.Config) http.Handler {
+func registerRoutes(mux *http.ServeMux, cfg config.Config, featureClient *featureservice.Client) http.Handler {
 	commonMiddleware := middleware.Chain(
 		middleware.Recover,
 		middleware.CORS(cfg.Server.AllowedOrigins, cfg.Server.CORSMaxAge),
@@ -54,7 +56,7 @@ func registerRoutes(mux *http.ServeMux, cfg config.Config) http.Handler {
 	// v1 Routes
 	apiMux := http.NewServeMux()
 	apiMux.Handle("/", commonMiddleware(notFoundHandler))
-	registerV1Routes(apiMux, commonMiddleware)
+	registerV1Routes(apiMux, commonMiddleware, featureClient)
 	mountResource(mux, basePath, middleware.Recover(apiMux))
 
 	return middleware.TrailingSlash(mux)
@@ -77,7 +79,7 @@ func registerRoutes(mux *http.ServeMux, cfg config.Config) http.Handler {
 //	authMiddleware := middleware.Chain(commonMiddleware, middleware.Auth, middleware.RBAC)
 //	fHandler := authMiddleware(fMux)
 //	mountResource(v1Mux, "/features", fHandler)
-func registerV1Routes(mux *http.ServeMux, commonMiddleware func(http.Handler) http.Handler) {
+func registerV1Routes(mux *http.ServeMux, commonMiddleware func(http.Handler) http.Handler, featureClient *featureservice.Client) {
 	v1Mux := http.NewServeMux()
 	v1Mux.Handle("/", commonMiddleware(notFoundHandler))
 
@@ -85,9 +87,15 @@ func registerV1Routes(mux *http.ServeMux, commonMiddleware func(http.Handler) ht
 	wsMux := http.NewServeMux()
 	wsMux.HandleFunc("GET /{$}", ws.List)
 	wsMux.Handle("/", notFoundHandler)
-
 	wsHandler := commonMiddleware(wsMux)
 	mountResource(v1Mux, "/workspaces", wsHandler)
-	mountResource(mux, "/v1", v1Mux)
 
+	f := v1feature.New(featureClient)
+	fMux := http.NewServeMux()
+	fMux.HandleFunc("GET /{$}", f.List)
+	fMux.Handle("/", notFoundHandler)
+	fHandler := commonMiddleware(fMux)
+	mountResource(v1Mux, "/features", fHandler)
+
+	mountResource(mux, "/v1", v1Mux)
 }

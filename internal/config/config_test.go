@@ -23,6 +23,11 @@ func validConfig() Config {
 			Password: "postgres",
 			SSLMode:  "disable",
 		},
+		FeatureService: FeatureServiceConfig{
+			URL:      "https://feature.example.com",
+			CertPath: "/etc/composer-api/tls/tls.crt",
+			KeyPath:  "/etc/composer-api/tls/tls.key",
+		},
 	}
 }
 
@@ -43,13 +48,9 @@ func TestValidate(t *testing.T) {
 		{"empty database name", func(c *Config) { c.Database.Name = "" }, "database.name must not be empty"},
 		{"empty database user", func(c *Config) { c.Database.User = "" }, "database.user must not be empty"},
 		{"empty database password", func(c *Config) { c.Database.Password = "" }, "database.password must not be empty"},
-		{"feature service all set", func(c *Config) {
-			c.FeatureService = FeatureServiceConfig{URL: "https://fs.example.com", CertPath: "/cert", KeyPath: "/key"}
-		}, ""},
-		{"feature service none set", func(c *Config) { c.FeatureService = FeatureServiceConfig{} }, ""},
-		{"feature service partial", func(c *Config) {
-			c.FeatureService = FeatureServiceConfig{URL: "https://fs.example.com"}
-		}, "feature_service requires all of url, cert_path, and key_path"},
+		{"empty feature service url", func(c *Config) { c.FeatureService.URL = "" }, "feature_service.url must not be empty"},
+		{"empty feature service cert_path", func(c *Config) { c.FeatureService.CertPath = "" }, "feature_service.cert_path must not be empty"},
+		{"empty feature service key_path", func(c *Config) { c.FeatureService.KeyPath = "" }, "feature_service.key_path must not be empty"},
 	}
 
 	for _, tt := range tests {
@@ -131,7 +132,7 @@ func TestLoad_FromFile(t *testing.T) {
 }
 
 func TestLoad_MissingDatabase(t *testing.T) {
-	writeConfig(t, "server:\n  port: \"8000\"\nlog:\n  level: \"info\"\n")
+	writeConfig(t, "server:\n  port: \"8000\"\nlog:\n  level: \"info\"\nfeature_service:\n  url: \"https://fs.example.com\"\n  cert_path: \"/cert\"\n  key_path: \"/key\"\n")
 
 	_, err := Load()
 	if err == nil {

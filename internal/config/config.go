@@ -177,16 +177,14 @@ func validate(cfg Config) error {
 		return fmt.Errorf("database.password must not be empty")
 	}
 
-	fs := cfg.FeatureService
-	fsFields := []string{fs.URL, fs.CertPath, fs.KeyPath}
-	set := 0
-	for _, f := range fsFields {
-		if f != "" {
-			set++
-		}
+	if cfg.FeatureService.URL == "" {
+		return fmt.Errorf("feature_service.url must not be empty")
 	}
-	if set > 0 && set < len(fsFields) {
-		return fmt.Errorf("feature_service requires all of url, cert_path, and key_path when any is set")
+	if cfg.FeatureService.CertPath == "" {
+		return fmt.Errorf("feature_service.cert_path must not be empty")
+	}
+	if cfg.FeatureService.KeyPath == "" {
+		return fmt.Errorf("feature_service.key_path must not be empty")
 	}
 
 	return nil

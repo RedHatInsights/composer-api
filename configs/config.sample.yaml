@@ -28,7 +28,7 @@ database:
   ssl_mode: "disable"
 
 feature_service:
-	"url":
-	"cert_path":
-	"key_path":
-	"ca_cert_path":
+  url: "https://features.api.com"
+  cert_path: "composer.crt"
+  key_path: "composer.key"
+  ca_cert_path: "ca.crt"
