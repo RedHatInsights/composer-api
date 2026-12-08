@@ -11,6 +11,7 @@ import (
 	"github.com/RedHatInsights/composer-api/internal/config"
 	"github.com/RedHatInsights/composer-api/internal/logger"
 	"github.com/RedHatInsights/composer-api/internal/server"
+	featureservice "github.com/RedHatInsights/composer-api/internal/service/feature"
 )
 
 func main() {
@@ -22,12 +23,18 @@ func main() {
 
 	logger.Init(os.Stdout, cfg.Log.Level, cfg.Log.Pretty)
 
+	featureClient, err := featureservice.New(cfg.FeatureService)
+	if err != nil {
+		slog.Error("failed to create feature service client", "error", err)
+		os.Exit(1)
+	}
+
 	// Root context is canceled on SIGINT/SIGTERM or if the server
 	// goroutine exits, triggering the graceful shutdown sequence.
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
-	srv := server.New(ctx, cfg)
+	srv := server.New(ctx, cfg, featureClient)
 
 	var startErr error
 	go func() {

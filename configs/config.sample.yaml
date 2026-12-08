@@ -26,3 +26,9 @@ database:
   user: "postgres"
   password: "postgres"
   ssl_mode: "disable"
+
+feature_service:
+  url: "https://features.api.com"
+  cert_path: "composer.crt"
+  key_path: "composer.key"
+  ca_cert_path: "ca.crt"

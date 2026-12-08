@@ -23,6 +23,11 @@ func validConfig() Config {
 			Password: "postgres",
 			SSLMode:  "disable",
 		},
+		FeatureService: FeatureServiceConfig{
+			URL:      "https://feature.example.com",
+			CertPath: "/etc/composer-api/tls/tls.crt",
+			KeyPath:  "/etc/composer-api/tls/tls.key",
+		},
 	}
 }
 
@@ -43,6 +48,9 @@ func TestValidate(t *testing.T) {
 		{"empty database name", func(c *Config) { c.Database.Name = "" }, "database.name must not be empty"},
 		{"empty database user", func(c *Config) { c.Database.User = "" }, "database.user must not be empty"},
 		{"empty database password", func(c *Config) { c.Database.Password = "" }, "database.password must not be empty"},
+		{"empty feature service url", func(c *Config) { c.FeatureService.URL = "" }, "feature_service.url must not be empty"},
+		{"empty feature service cert_path", func(c *Config) { c.FeatureService.CertPath = "" }, "feature_service.cert_path must not be empty"},
+		{"empty feature service key_path", func(c *Config) { c.FeatureService.KeyPath = "" }, "feature_service.key_path must not be empty"},
 	}
 
 	for _, tt := range tests {
@@ -95,6 +103,11 @@ database:
   user: "admin"
   password: "secret"
   ssl_mode: "require"
+feature_service:
+  url: "https://feature.example.com"
+  cert_path: "/etc/composer-api/tls/tls.crt"
+  key_path: "/etc/composer-api/tls/tls.key"
+  ca_cert_path: "/etc/composer-api/tls/ca.pem"
 `
 
 func TestLoad_FromFile(t *testing.T) {
@@ -110,10 +123,16 @@ func TestLoad_FromFile(t *testing.T) {
 	if cfg.Database.Host != "dbhost" {
 		t.Errorf("expected database host %q, got %q", "dbhost", cfg.Database.Host)
 	}
+	if cfg.FeatureService.URL != "https://feature.example.com" {
+		t.Errorf("expected feature service URL %q, got %q", "https://feature.example.com", cfg.FeatureService.URL)
+	}
+	if cfg.FeatureService.CACertPath != "/etc/composer-api/tls/ca.pem" {
+		t.Errorf("expected feature service CA cert path %q, got %q", "/etc/composer-api/tls/ca.pem", cfg.FeatureService.CACertPath)
+	}
 }
 
 func TestLoad_MissingDatabase(t *testing.T) {
-	writeConfig(t, "server:\n  port: \"8000\"\nlog:\n  level: \"info\"\n")
+	writeConfig(t, "server:\n  port: \"8000\"\nlog:\n  level: \"info\"\nfeature_service:\n  url: \"https://fs.example.com\"\n  cert_path: \"/cert\"\n  key_path: \"/key\"\n")
 
 	_, err := Load()
 	if err == nil {
