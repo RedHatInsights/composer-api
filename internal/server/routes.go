@@ -94,7 +94,12 @@ func registerV1Routes(mux *http.ServeMux, commonMiddleware func(http.Handler) ht
 	if err != nil {
 		panic("failed to load openapi spec: " + err.Error())
 	}
-	v1Mux.HandleFunc("GET /openapi.json", commonMiddleware(http.HandlerFunc(oa.Spec)).ServeHTTP)
+	oaMux := http.NewServeMux()
+	oaMux.HandleFunc("GET /{$}", oa.Spec)
+	oaMux.Handle("/", notFoundHandler)
+
+	oaHandler := commonMiddleware(oaMux)
+	mountResource(v1Mux, "/openapi.json", oaHandler)
 
 	mountResource(mux, "/v1", v1Mux)
 }
