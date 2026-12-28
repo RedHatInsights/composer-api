@@ -5,6 +5,7 @@ import (
 
 	"github.com/RedHatInsights/composer-api/internal/config"
 	"github.com/RedHatInsights/composer-api/internal/handler/probe"
+	"github.com/RedHatInsights/composer-api/internal/handler/v1/openapi"
 	"github.com/RedHatInsights/composer-api/internal/handler/v1/workspace"
 	"github.com/RedHatInsights/composer-api/internal/middleware"
 	"github.com/RedHatInsights/composer-api/internal/response"
@@ -88,6 +89,12 @@ func registerV1Routes(mux *http.ServeMux, commonMiddleware func(http.Handler) ht
 
 	wsHandler := commonMiddleware(wsMux)
 	mountResource(v1Mux, "/workspaces", wsHandler)
-	mountResource(mux, "/v1", v1Mux)
 
+	oa, err := openapi.New()
+	if err != nil {
+		panic("failed to load openapi spec: " + err.Error())
+	}
+	v1Mux.HandleFunc("GET /openapi.json", commonMiddleware(http.HandlerFunc(oa.Spec)).ServeHTTP)
+
+	mountResource(mux, "/v1", v1Mux)
 }
