@@ -1,0 +1,50 @@
+openapi: "3.0.3"
+info:
+  title: Composer API
+  description: APIs that let users enable or manage features within their workspaces
+  version: "1.0.0"
+  contact:
+    name: Red Hat Insights
+servers:
+  - url: /api/subscription-composer/v1
+    description: Base path for V1 API
+paths:
+  /workspaces:
+    get:
+      summary: List workspaces
+      operationId: listWorkspaces
+      tags:
+        - workspaces
+      responses:
+        "200":
+          description: A list of workspaces.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  body:
+                    $ref: "#/components/schemas/ListWorkspacesResponse"
+        "500":
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    ListWorkspacesResponse:
+      type: object
+      properties:
+        workspaces:
+          type: array
+          items: {}
+    Error:
+      type: object
+      properties:
+        status:
+          type: string
+          example: Internal Server Error
+        reason:
+          type: string
+          example: an unexpected error occurred
